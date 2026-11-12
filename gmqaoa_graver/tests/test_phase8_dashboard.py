@@ -70,3 +70,16 @@ def test_settings_page_uses_password_inputs_and_has_no_ibm_token():
     assert all(t.proto.type == 1 for t in at.text_input)   # 1 = PASSWORD
     page_text = " ".join(str(getattr(e, "value", "")) for e in list(at.markdown) + list(at.caption)).lower()
     assert "ibm" not in " ".join(labels).lower() and "token field" not in page_text
+
+
+def test_explore_page_renders_every_tab_from_existing_results():
+    if not (ROOT / "results" / "results.parquet").exists():
+        pytest.skip("no results yet")
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(str(ROOT / "dashboard" / "views" / "explore.py"), default_timeout=300).run()
+    assert not at.exception, at.exception
+    assert len(at.tabs) == 9
+    labels = [b.label for b in at.get("download_button")]
+    assert len(labels) == 9 and all("CSV" in lab for lab in labels)     # one CSV export per view
+    body = " ".join(m.value for m in at.markdown)
+    assert "exact · simulator" in body and "sampled estimate" in body and "censored fraction" in body

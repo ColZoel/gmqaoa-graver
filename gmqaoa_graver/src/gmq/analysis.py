@@ -134,7 +134,12 @@ def flip_summary(results: pd.DataFrame) -> pd.DataFrame:
 
 def ks_fair_vs_real(results: pd.DataFrame) -> pd.DataFrame:
     """Two-sample KS: S*(k) from the uniform zero-cost stream versus real GM-QAOA shot streams.
-    Censored values are set just above the (shared) cap so they tie in both samples."""
+
+    Objectives inside one replicate share a stream, so they are not independent. The headline
+    test therefore uses one number per replicate (S* averaged over objectives; censored values
+    set just above the shared cap). Per-objective tests (n = replicates each) are reported with a
+    Bonferroni-adjusted minimum p-value.
+    """
     from scipy.stats import ks_2samp
 
     rows = []
@@ -145,13 +150,14 @@ def ks_fair_vs_real(results: pd.DataFrame) -> pd.DataFrame:
         for k in sorted({1, int(g["k"].max())}):
             a, b = g[g["k"] == k], f[f["k"] == k]
             top = max(a["cap_zero"].max(), b["cap_zero"].max()) + 1
-            va = np.where(a["censored"], top, a["s_star_zero"])
-            vb = np.where(b["censored"], top, b["s_star_zero"])
-            pooled = ks_2samp(va, vb)
-            per_obj = [ks_2samp(va[a["objective"].to_numpy() == o], vb[b["objective"].to_numpy() == o]).pvalue
+            a = a.assign(v=np.where(a["censored"], top, a["s_star_zero"]))
+            b = b.assign(v=np.where(b["censored"], top, b["s_star_zero"]))
+            rep = ks_2samp(a.groupby("replicate")["v"].mean(), b.groupby("replicate")["v"].mean())
+            per_obj = [ks_2samp(a.loc[a["objective"] == o, "v"], b.loc[b["objective"] == o, "v"]).pvalue
                        for o in sorted(a["objective"].unique())]
-            rows.append(dict(instance=inst, encoding=enc, p=int(g["p"].iloc[0]), k=k, n_real=len(va), n_fair=len(vb),
-                             ks_stat=pooled.statistic, p_value=pooled.pvalue, min_p_per_objective=min(per_obj),
+            rows.append(dict(instance=inst, encoding=enc, p=int(g["p"].iloc[0]), k=k,
+                             n_replicates=a["replicate"].nunique(), ks_stat=rep.statistic, p_value=rep.pvalue,
+                             min_p_per_objective_bonferroni=min(1.0, min(per_obj) * len(per_obj)),
                              n_objectives=len(per_obj)))
     return pd.DataFrame(rows)
 
@@ -513,7 +519,7 @@ def make_outputs(results_dir: str | Path, outputs_dir: str | Path, cfg: dict | N
     ks = ks_fair_vs_real(tables["results"])
     if len(ks):
         tabs["ks_fair_vs_real"] = (ks, {"instance": "Instance", "encoding": "Encoding", "p": "$p$", "k": "$k$", "ks_stat": "KS $D$",
-                                        "p_value": "$p$-value", "min_p_per_objective": "min $p$ (per obj.)"})
+                                        "p_value": "$p$-value", "min_p_per_objective_bonferroni": "min $p$ per obj. (Bonf.)"})
     tabs["flips"] = (flip_summary(tables["results"]), {"instance": "Instance", "stream_label": "Stream", "reached": "Reached",
                                                        "flipped_back": "Flipped back", "insufficient_at_cap": "Insufficient at cap"})
     for name, (df, header) in tabs.items():
