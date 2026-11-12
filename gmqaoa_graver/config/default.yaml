@@ -1,0 +1,52 @@
+# Every default from the build brief lives here. `python -m gmq.cli run --config <file>`
+# merges a file over these values, so an override file only needs the keys it changes.
+rng_seed: 20261112
+
+instances:
+  row:       {n: [3, 4, 5, 6, 7, 8], upper: 2}          # A = [1 2 ... n]
+  transport: {shapes: [[2, 3], [3, 3]], upper: 2}        # row sums and column sums
+  groups:    {K: [4, 6, 8, 10], R: 2, upper: 1}          # K binary items in R groups
+select: null            # null = all instances; or a list of names, e.g. [row3, groups4]
+
+problem:
+  min_feasible: 20      # resample b until the feasible set has this many points (see README: small instances cannot)
+  n_linear: 5
+  n_quadratic: 5
+  linear_coef: [-10, 10]
+  quad_a: [1, 5]
+
+depths: [1, 2, 3, 4, 6, 8]
+primary: {encoding: binary, loss: cvar, alpha: 0.1}
+ablations:
+  n_smallest: 3                     # run on the three instances with the smallest |G(A)|
+  encodings: [domain_wall]
+  losses: [expected]
+  alphas: [0.05, 0.25]
+
+training:
+  restarts_p1: 20
+  restarts_warm: 5
+  maxiter: 500
+
+replicates: 50
+k_max: 16
+start_pool: 32
+shot_cap: {cc_multiple: 50, max_zero_shots: 1000000}
+
+sa:
+  enabled: true
+  num_sweeps: 1000
+  max_reads: 100000     # reads per replicate (one read = one shot); also bounded by the zero-cost shot cap
+
+statevector:
+  max_qubits: 20        # Qiskit Aer statevector up to here; cost-level simulator beyond
+  check_p0: true        # recompute P0 with Aer at the trained angles where the circuit fits
+verify_streams:         # real GM-QAOA shot streams, to test "S* depends only on the instance"
+  enabled: true
+  n_smallest: 3
+  depth: 2
+
+circuits:
+  enabled: true
+  optimization_level: 1
+  max_qubits: 30

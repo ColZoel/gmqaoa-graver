@@ -1,0 +1,10 @@
+# Fast end-to-end check: python -m gmq.cli run --config config/smoke.yaml --out results_smoke
+select: [groups4, row4, transport2x3]
+depths: [1, 2]
+ablations: {n_smallest: 1, encodings: [domain_wall], losses: [expected], alphas: [0.25]}
+training: {restarts_p1: 4, restarts_warm: 2, maxiter: 100}
+replicates: 6
+k_max: 4
+shot_cap: {cc_multiple: 20, max_zero_shots: 5000}
+sa: {enabled: true, num_sweeps: 100, max_reads: 2000}
+verify_streams: {enabled: true, n_smallest: 1, depth: 1}

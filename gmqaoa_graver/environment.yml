@@ -1,0 +1,25 @@
+# conda env create -f environment.yml && conda activate gmqaoa_graver && pip install -e .
+name: gmqaoa_graver
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - 4ti2=1.6.15        # only needed to regenerate cache/graver/*.json
+  - pip
+  - numpy=2.4.6
+  - scipy=1.17.1
+  - pandas=2.3.3
+  - pyarrow=26.0.1
+  - matplotlib=3.11.2
+  - pyyaml=6.0.3
+  - pytest=9.2.0
+  - jinja2=3.1.6
+  - pip:
+      - qiskit==2.6.2
+      - qiskit-aer==0.18.2
+      - gurobipy==14.0.0
+      - lifelines==0.30.3
+      - dwave-samplers==1.8.0
+      - streamlit==1.67.0
+      - plotly==7.1.0
+      - python-dotenv==1.2.4
