@@ -10,7 +10,7 @@ simulation. Frozen design decisions are recorded in `../CLAUDE.md`.
 conda env create -f environment.yml
 conda activate gmqaoa_graver
 pip install -e .
-python -m pytest            # 110 tests, about 20 s
+python -m pytest            # 120 tests, about 30 s
 ```
 
 4ti2 is only needed to regenerate `cache/graver/*.json`; the cached Graver bases are committed.
@@ -51,12 +51,24 @@ Any config file is merged over `config/default.yaml`, so it only needs the keys 
 ```
 config/        default.yaml (every default), smoke.yaml
 src/gmq/       graver, instances, encoding, samplers, postprocess, augment, sufficiency, oracle,
-               qaoa, theory, runner, analysis, plots, creds, cli
-dashboard/     Streamlit app: Explore, Run, Settings
+               qaoa, theory, runner, analysis, tradeoffs, plots, creds, cli
+dashboard/     Streamlit app: Explore, Tradeoffs, Run, Settings
 tests/         one file per build phase
 cache/graver/  4ti2 output, committed
 results/, outputs/   generated, git-ignored
 ```
+
+## Tradeoff curves
+
+`python -m gmq.cli analyze` also writes five `fig_tradeoff_*.pdf` figures and `tab_pareto.tex`; the dashboard's
+**Tradeoffs** page plots any two cost metrics with the Pareto frontier. All of it is derived from the existing
+tables (`src/gmq/tradeoffs.py`), nothing is rerun:
+
+* expected total shots = KM median of S*(k) ÷ P0(p); a median not reached is carried as a lower bound (open marker);
+* gate volume = total shots × CX per circuit; training gates = loss evaluations × 1024 nominal shots × CX per
+  circuit, summed over the depths trained on the way to p, kept as a separate column;
+* domain-wall settings for instances outside the ablation reuse the binary P0, S* and training cost (identical
+  across encodings) with circuit resources transpiled in the analysis layer and cached in `cache/circuits.json`.
 
 ## Things worth knowing
 

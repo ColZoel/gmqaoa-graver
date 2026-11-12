@@ -494,7 +494,8 @@ def make_outputs(results_dir: str | Path, outputs_dir: str | Path, cfg: dict | N
     order = instance_order(tables["metrics"])
     plt = _style()
     written = []
-    for name, fn in FIGURES.items():
+    from . import tradeoffs                      # imported here: tradeoffs builds on this module
+    for name, fn in {**FIGURES, **tradeoffs.FIGURES}.items():
         fig = fn(tables, order)
         fig.savefig(out / f"fig_{name}.pdf", bbox_inches="tight")
         plt.close(fig)
@@ -522,6 +523,7 @@ def make_outputs(results_dir: str | Path, outputs_dir: str | Path, cfg: dict | N
                                         "p_value": "$p$-value", "min_p_per_objective_bonferroni": "min $p$ per obj. (Bonf.)"})
     tabs["flips"] = (flip_summary(tables["results"]), {"instance": "Instance", "stream_label": "Stream", "reached": "Reached",
                                                        "flipped_back": "Flipped back", "insufficient_at_cap": "Insufficient at cap"})
+    tabs["pareto"] = (tradeoffs.pareto_table(tradeoffs.settings(tables["results"], m)), tradeoffs.PARETO_HEADER)
     for name, (df, header) in tabs.items():
         to_tex(df, out / f"tab_{name}.tex", header)
         df.to_csv(out / f"tab_{name}.csv", index=False)
