@@ -286,8 +286,8 @@ def fig_total_shots(tables, order):
     a.set_xlabel("depth $p$ (0 = uniform; squares = SA)")
     a.set_ylabel("shots per zero-cost shot, $1/P_0$")
     b.set_xlabel("depth $p$"); b.set_ylabel("CX count")
-    a.set_title(f"binary, loss = {loss}" + (f", $\\alpha$ = {alpha:g}" if loss == "cvar" else "") + "; SA is a sampled estimate")
-    b.set_title("solid: no ancillas; dashed: with ancillas")
+    a.set_title(f"binary, loss = {loss}" + (f", $\\alpha$ = {alpha:g}" if loss == "cvar" else ""))
+    b.set_title("dashed: with ancillas")
     ticks = sorted(g["p"].unique()) if len(pr) else []
     a.set_xticks([0] + list(ticks)); b.set_xticks(list(ticks))
     fig.tight_layout(rect=(0, 0, 0.82, 1))
