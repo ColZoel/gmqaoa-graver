@@ -62,10 +62,19 @@ class Trained:
     n_loss_evals_cum: int       # including all shallower depths it was warm-started from
 
 
+def _interp(angles: np.ndarray) -> np.ndarray:
+    """INTERP: a p-round schedule stretched to p+1 rounds by linear interpolation."""
+    a = np.mod(np.asarray(angles) + np.pi, TWO_PI) - np.pi        # representative in (-π, π]
+    p = len(a)
+    pad = np.concatenate([[0.0], a, [0.0]])
+    i = np.arange(1, p + 2)
+    return (i - 1) / p * pad[i - 1] + (p - i + 1) / p * pad[i]
+
+
 def train(costs, counts, p_max: int, loss: str, alpha: float, rng: np.random.Generator,
           restarts_p1: int = 20, restarts_warm: int = 5, maxiter: int = 500) -> dict[int, Trained]:
     """Train every depth 1..p_max. Depth 1: random restarts on [0, 2π)^2. Depth p: start from the
-    trained p-1 angles (new round appended with γ = β = 0) plus random restarts.
+    trained p-1 angles (zero-padded, and interpolated) plus random restarts.
 
     The loss is exact (no shot noise). Angles are 2π-periodic because costs are integers, so
     L-BFGS-B runs on the torus: unconstrained, with the result wrapped into [0, 2π).
@@ -85,7 +94,12 @@ def train(costs, counts, p_max: int, loss: str, alpha: float, rng: np.random.Gen
         inits = []
         if p > 1:
             prev = out[p - 1]
+            # Two extensions of the trained p-1 angles. Zero-padding reproduces the p-1 state, so the
+            # loss can never get worse with depth; but it is a stationary point (the extra round
+            # merges into its neighbour), so the optimizer cannot leave it. INTERP (Zhou et al. 2020)
+            # interpolates the schedule and gives a start the optimizer can improve.
             inits.append(np.concatenate([prev.gammas, [0.0], prev.betas, [0.0]]))
+            inits.append(np.concatenate([_interp(prev.gammas), _interp(prev.betas)]))
         n_rand = restarts_p1 if p == 1 else restarts_warm
         inits += [rng.uniform(0, TWO_PI, size=2 * p) for _ in range(n_rand)]
         best_x, best_f = None, np.inf
