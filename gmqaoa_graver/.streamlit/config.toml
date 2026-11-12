@@ -1,0 +1,6 @@
+# Local use only: bind to this machine, no telemetry.
+[server]
+address = "localhost"
+headless = true
+[browser]
+gatherUsageStats = false
