@@ -103,9 +103,10 @@ def test_all_five_presets_render_from_smoke(smoke, monkeypatch):
         assert not at.exception, (name, at.exception)
         assert at.session_state["tx"] == want["x"] and at.session_state["ty"] == want["y"]
         assert at.session_state["ttrace"] == want["trace"]
-        assert len(at.get("plotly_chart")) == 1 and len(at.dataframe) == 1, name
+        assert len(at.get("plotly_chart")) == 1 and len(at.dataframe) == 2, name     # instance panel + frontier
         assert not at.warning, name
-        assert len(at.dataframe[0].value) > 0, name                       # the frontier table is not empty
+        assert len(at.dataframe[1].value) > 0, name                       # the frontier table is not empty
     assert any("CSV" in b.label for b in at.get("download_button"))
+    assert len(at.expander) == 1 and "Instances" in at.expander[0].label
     at.toggle(key="ttrain").set_value(True).run()
     assert not at.exception

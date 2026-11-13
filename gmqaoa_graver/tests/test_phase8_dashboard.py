@@ -58,6 +58,7 @@ def test_run_page_refuses_until_license_test_passes():
     at.run()
     assert not at.exception and not at.error
     assert any(b.label == "Launch run" for b in at.button)
+    assert len(at.expander) == 1 and "Instances" in at.expander[0].label
 
 
 def test_settings_page_uses_password_inputs_and_has_no_ibm_token():
@@ -79,6 +80,7 @@ def test_explore_page_renders_every_tab_from_existing_results():
     at = AppTest.from_file(str(ROOT / "dashboard" / "views" / "explore.py"), default_timeout=300).run()
     assert not at.exception, at.exception
     assert len(at.tabs) == 9
+    assert len(at.expander) == 1 and "Instances" in at.expander[0].label
     labels = [b.label for b in at.get("download_button")]
     assert len(labels) == 9 and all("CSV" in lab for lab in labels)     # one CSV export per view
     body = " ".join(m.value for m in at.markdown)

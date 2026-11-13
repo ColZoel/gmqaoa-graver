@@ -4,7 +4,7 @@ import time
 import streamlit as st
 import yaml
 
-from gmq import ROOT, creds
+from gmq import ROOT, creds, ui
 from gmq.config import config_hash, load_config
 from gmq.encoding import n_qubits
 from gmq.runner import ordered_instances, run, shot_cap
@@ -24,8 +24,11 @@ all_items = ordered_instances({**base, "select": None})
 names = [i.name for i, _ in all_items]
 truth = {i.name: t for i, t in all_items}
 
+panel = st.container()
 c1, c2, c3 = st.columns(3)
 sel = c1.multiselect("Instances", names, default=[names[0]])
+with panel:
+    ui.instance_panel(ui.complexity_from_truth(all_items, base), sel, key="run")
 enc = c2.selectbox("Encoding", ["binary", "domain_wall"])
 depths = c3.multiselect("Depths p", [1, 2, 3, 4, 5, 6, 7, 8], default=[1, 2])
 c1, c2, c3 = st.columns(3)

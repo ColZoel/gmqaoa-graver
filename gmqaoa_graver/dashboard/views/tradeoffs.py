@@ -6,7 +6,7 @@ import streamlit as st
 
 from gmq import ROOT
 from gmq import analysis as an
-from gmq import plots
+from gmq import plots, ui
 from gmq import tradeoffs as tr
 from gmq.runner import TABLES
 
@@ -22,7 +22,7 @@ st.caption("Every point is derived from the results already on disk; nothing is 
 def settings(stamp, chash):
     T = an.load(RESULTS)
     R, M = (T[t][T[t]["config_hash"] == chash] for t in ("results", "metrics"))
-    return tr.settings(R, M), an.instance_order(M)
+    return tr.settings(R, M), an.instance_order(M), ui.complexity_from_metrics(M)
 
 
 files = [RESULTS / f"{t}.parquet" for t in TABLES]
@@ -56,7 +56,7 @@ for c, name in zip(st.columns(len(tr.PRESETS)), tr.PRESETS):
 with st.sidebar:
     st.header("Tradeoff controls")
     chash = st.selectbox("Config hash (run)", hashes.index, format_func=lambda h: f"{h} · {hashes[h]:,} rows")
-    S, order = settings(stamp, chash)
+    S, order, complexity = settings(stamp, chash)
     insts = st.multiselect("Instances", order, default=order)
     st.selectbox("x-axis", axis, format_func=tr.METRICS.get, key="tx")
     st.selectbox("y-axis", axis, format_func=tr.METRICS.get, key="ty")
@@ -89,6 +89,8 @@ with st.sidebar:
 if not insts:
     st.info("Select at least one instance.")
     st.stop()
+
+ui.instance_panel(complexity, insts, key="tradeoffs")
 
 x, y, with_training = ss["tx"], ss["ty"], ss["ttrain"]
 d = tr.select_points(S, insts, x, y, trace, {"encoding": f_enc, "loss_label": f_loss, "p": f_p, "k": f_k},

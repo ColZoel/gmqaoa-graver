@@ -3,7 +3,7 @@ import streamlit as st
 
 from gmq import ROOT
 from gmq import analysis as an
-from gmq import plots
+from gmq import plots, ui
 from gmq.runner import FAIR, TABLES
 
 RESULTS = ROOT / "results"
@@ -85,6 +85,8 @@ elif len(gm):
     g_enc, g_loss, g_alpha = gm.groupby(["encoding", "loss", "alpha"]).size().idxmax()
 else:
     g_enc, g_loss, g_alpha = "binary", "cvar", 0.1
+
+ui.instance_panel(ui.complexity_from_metrics(M), insts, key="explore")
 
 tabs = st.tabs(["S*(k)", "Total-shot conversion", "ρ vs qubits", "P0(p)", "Fairness φ", "Observed vs predicted",
                 "Recovery", "Sufficiency share", "Instances"])
