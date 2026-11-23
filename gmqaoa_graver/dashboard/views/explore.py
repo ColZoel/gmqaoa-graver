@@ -103,12 +103,12 @@ with tabs[0]:
         label += "; total shots = zero-cost shots ÷ P0 (expected value) for fair samplers, observed for SA and real shot streams"
     st.markdown(f"{SAMPLED} {label}. Dashed lines: coupon-collector reference {EXACT}.")
     fig, data = plots.sstar(s, cc, colors, unit)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     at_k = s[s["k"] == k].set_index("instance").reindex(insts)
     st.markdown(f"**At k = {k}** — median, IQR and censored fraction (replicates whose set never became sufficient within the cap; never imputed):")
     show = at_k[["median", "q25", "q75", "censored_frac", "cap", "n"]].rename(columns={"censored_frac": "censored fraction", "n": "replicate × objective pairs"})
     st.dataframe(show.style.format({"censored fraction": "{:.1%}", "median": "{:.4g}", "q25": "{:.4g}", "q75": "{:.4g}", "cap": "{:.4g}"}),
-                 use_container_width=True)
+                 width="stretch")
     pl = pd.DataFrame([{"instance": i, "plateau k": an.plateau(g)} for i, g in s.groupby("instance", sort=False)])
     st.caption("Plateau (first k with S*(k+1) ≥ 0.95·S*(k) on the KM medians): "
                + ", ".join(f"{r['instance']}: {'—' if pd.isna(r['plateau k']) else int(r['plateau k'])}" for _, r in pl.iterrows()))
@@ -118,35 +118,35 @@ with tabs[1]:
     st.markdown(f"{EXACT} P0 and circuit resources (GM-QAOA, uniform) · {SAMPLED} SA squares. Training cost (loss evaluations) "
                 "is reported separately in the table and is not part of any shot count.")
     fig, data = plots.total_shots(Mi, g_enc, g_loss, g_alpha, colors)
-    st.plotly_chart(fig, use_container_width=True)
-    st.dataframe(data, use_container_width=True, hide_index=True)
+    st.plotly_chart(fig, width="stretch")
+    st.dataframe(data, width="stretch", hide_index=True)
     download(data, "total_shot_conversion")
 
 with tabs[2]:
     st.markdown(EXACT)
     fig, data = plots.rho_qubits(Mi, enc)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     download(data, "rho_vs_qubits")
 
 with tabs[3]:
     st.markdown(f"{EXACT} P0 from the cost-level simulator; `p0_statevector` is the Aer check where the circuit fits.")
     fig, data = plots.p0_depth(Mi, g_enc, g_loss, g_alpha, colors)
-    st.plotly_chart(fig, use_container_width=True)
-    st.dataframe(data, use_container_width=True, hide_index=True)
+    st.plotly_chart(fig, width="stretch")
+    st.dataframe(data, width="stretch", hide_index=True)
     download(data, "p0_vs_depth")
 
 with tabs[4]:
     st.markdown(f"{EXACT} uniform and GM-QAOA · {SAMPLED} SA (collision estimator for φ, plug-in TVD)")
     fig, data = plots.phi(Mi, insts)
-    st.plotly_chart(fig, use_container_width=True)
-    st.dataframe(data, use_container_width=True, hide_index=True)
+    st.plotly_chart(fig, width="stretch")
+    st.dataframe(data, width="stretch", hide_index=True)
     download(data, "fairness")
 
 with tabs[5]:
     st.markdown(f"{EXACT} prediction (coupon-collector integral) · {SAMPLED} observation. Censored replicates are shown as open markers at the cap.")
     fig, data = plots.obs_pred(Ci, Mi)
-    st.plotly_chart(fig, use_container_width=True)
-    st.dataframe(data, use_container_width=True, hide_index=True)
+    st.plotly_chart(fig, width="stretch")
+    st.dataframe(data, width="stretch", hide_index=True)
     download(data, "observed_vs_predicted")
 
 with tabs[6]:
@@ -154,13 +154,13 @@ with tabs[6]:
     streams = sorted(Ci["stream"].unique(), key=lambda s_: (s_ != stream, s_ != "fair", s_))
     pick = st.multiselect("Streams", streams, default=[stream] if stream in streams else streams[:1])
     fig, data = plots.recovery(Ci, Mi, colors, pick)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     download(data, "recovery")
 
 with tabs[7]:
     st.markdown(SAMPLED)
     fig, data = plots.share(Ci, colors, stream if stream in set(Ci["stream"]) else "fair", k)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     download(data, "sufficiency_share")
 
 with tabs[8]:
@@ -172,7 +172,7 @@ with tabs[8]:
             "n_starts_pool", "has_zero_vector"]
     st.dataframe(inst[cols].style.format({"rho": "{:.3e}", "ceiling": "{:.3f}", "ceiling_usable": "{:.3f}",
                                           "reachable_sufficient_share": "{:.3f}", "cc_reference": "{:.1f}"}),
-                 use_container_width=True, hide_index=True)
+                 width="stretch", hide_index=True)
     st.caption("ceiling: fraction of G(A) with a representative in the box {-2,…,1}. ceiling_usable: the same among "
                "elements small enough to fit inside the problem bounds. reachable_sufficient_share: share of "
                "(objective, start) pairs for which the reachable elements alone reach the optimum. m counts the zero vector.")

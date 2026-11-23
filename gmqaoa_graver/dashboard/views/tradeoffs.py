@@ -51,7 +51,7 @@ def apply_preset(name):
 
 st.markdown("**Presets**")
 for c, name in zip(st.columns(len(tr.PRESETS)), tr.PRESETS):
-    c.button(name, on_click=apply_preset, args=(name,), use_container_width=True)
+    c.button(name, on_click=apply_preset, args=(name,), width="stretch")
 
 with st.sidebar:
     st.header("Tradeoff controls")
@@ -122,12 +122,12 @@ if not len(plotted):
     st.warning("No settings match these controls.")
     st.stop()
 st.plotly_chart(tr.plotly_tradeoff(d, x, y, ss["tlogx"], ss["tlogy"], {i: colors[i] for i in insts}, with_training),
-                use_container_width=True)
+                width="stretch")
 
 cols = ["instance", "sampler", "encoding", "p", "loss_label", "k", "qubits", "depth", "cx", "p0", "zero_shots", "total_shots",
         "gate_volume", "loss_evals", "train_gates", "gate_volume_with_training", "censored_frac", "is_lower_bound", "derived"]
 st.subheader("Pareto-frontier settings")
 front = d[d["frontier"]].sort_values(["instance", "x_val"])
-st.dataframe(front[cols], use_container_width=True, hide_index=True)
+st.dataframe(front[cols], width="stretch", hide_index=True)
 st.download_button("Download the plotted points as CSV", d[cols + ["x_metric", "x_val", "y_metric", "y_val", "frontier", "setting"]]
                    .to_csv(index=False).encode(), file_name="tradeoff_points.csv", mime="text/csv")

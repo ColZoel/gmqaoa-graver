@@ -92,6 +92,6 @@ def instance_panel(df: pd.DataFrame, selected=None, key: str = "instances") -> N
         config = {c: st.column_config.Column(LABELS[c], help=HELP.get(c)) for c in df.columns if c in LABELS}
         if "selected" in df.columns:
             config["selected"] = st.column_config.CheckboxColumn("shown", help="Selected in the Instances control.")
-        st.dataframe(style_complexity(df), column_config=config, hide_index=True, use_container_width=True, key=f"panel_{key}")
+        st.dataframe(style_complexity(df), column_config=config, hide_index=True, width="stretch", key=f"panel_{key}")
         st.caption("Ordered by |G(A)|. Darker cells mark the harder end of each column (more qubits, larger Graver basis, "
                    "smaller rho, lower box ceiling, more shots or gates). Hover a column header for its definition.")
