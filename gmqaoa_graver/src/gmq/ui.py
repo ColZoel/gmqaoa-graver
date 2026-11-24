@@ -95,3 +95,47 @@ def instance_panel(df: pd.DataFrame, selected=None, key: str = "instances") -> N
         st.dataframe(style_complexity(df), column_config=config, hide_index=True, width="stretch", key=f"panel_{key}")
         st.caption("Ordered by |G(A)|. Darker cells mark the harder end of each column (more qubits, larger Graver basis, "
                    "smaller rho, lower box ceiling, more shots or gates). Hover a column header for its definition.")
+
+
+def run_options(results: pd.DataFrame) -> tuple[list[tuple[str, ...]], dict]:
+    """Choices for the dashboard's run selector: every group of compatible config hashes
+    (same seeds on shared instances, shown together) first, then each hash on its own.
+    `results` needs config_hash, instance, replicate, rng_seed, sampler and stream. Returns (options, labels)."""
+    from . import analysis as an
+    rows = results["config_hash"].value_counts()
+    groups = an.compatible_runs(results)
+    options = groups + [(h,) for h in rows.index]
+    labels = {o: (" + ".join(o) + f" · combined, same seeds · {rows[list(o)].sum():,} rows" if len(o) > 1
+                  else f"{o[0]} · {rows[o[0]]:,} rows") for o in options}
+    return options, labels
+
+
+def run_selector(options: list[tuple[str, ...]], labels: dict, key: str) -> tuple[str, ...]:
+    """Sidebar selector over config hashes (options from run_options). Defaults to the first combined
+    group (baseline plus any runs that share its seeds, e.g. a loss sweep); single hashes remain selectable."""
+    import streamlit as st
+    return st.selectbox("Config hash (run)", options, format_func=labels.get, key=key,
+                        help="Combined: runs that drew the same replicate seeds, so they share problems, starts and "
+                             "the fair zero-cost stream. A setting present in more than one run is taken from the "
+                             "first hash listed (values agree).")
+
+
+PIPELINE_HTML = "dashboard/assets/pipeline.html"     # relative to the project root
+
+
+def pipeline_diagram(height: int = 1700) -> bool:
+    """Collapsed "Pipeline diagram" expander with the self-contained HTML diagram. Returns False
+    (and shows nothing) if the asset is missing."""
+    import streamlit as st
+
+    from . import ROOT
+    f = ROOT / PIPELINE_HTML
+    if not f.exists():
+        return False
+    with st.expander("Pipeline diagram", expanded=False, icon=":material/account_tree:"):
+        if hasattr(st, "iframe"):                 # Streamlit >= 1.5x; components.v1.html is deprecated
+            st.iframe(f, height=height)
+        else:
+            import streamlit.components.v1 as components
+            components.html(f.read_text(encoding="utf-8"), height=height, scrolling=True)
+    return True

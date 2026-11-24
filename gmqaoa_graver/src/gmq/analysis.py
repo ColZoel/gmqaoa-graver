@@ -28,6 +28,54 @@ def latest_hash(tables: dict[str, pd.DataFrame]) -> str:
     return tables["results"]["config_hash"].value_counts().idxmax()
 
 
+def compatible_runs(results: pd.DataFrame) -> list[tuple[str, ...]]:
+    """Groups of config hashes that can be shown together: on every instance they share, their fair
+    zero-cost stream drew the same per-replicate rng_seed (same rng_seed config, hence the same
+    problems, starts and fair stream). Each group lists the hash with the most samplers first (the
+    baseline run), then by row count. Only groups of two or more hashes are returned.
+    `results` needs config_hash, instance, replicate, rng_seed, sampler and stream."""
+    fair = results[results["stream"] == "fair"]
+    seeds = {h: set(map(tuple, fair[fair["config_hash"] == h][["instance", "replicate", "rng_seed"]]
+                        .drop_duplicates().to_numpy().tolist())) for h in results["config_hash"].unique()}
+    insts = {h: {s[0] for s in v} for h, v in seeds.items()}
+
+    def ok(a, b):
+        shared = insts[a] & insts[b]
+        return bool(shared) and {s for s in seeds[a] if s[0] in shared} == {s for s in seeds[b] if s[0] in shared}
+
+    rank = results.groupby("config_hash").agg(n_samplers=("sampler", "nunique"), n=("sampler", "size"))
+    hashes = sorted(seeds, key=lambda h: (-rank.loc[h, "n_samplers"], -rank.loc[h, "n"], h))
+    groups, used = [], set()
+    for h in hashes:
+        if h in used:
+            continue
+        g = [h] + [o for o in hashes if o != h and o not in used and ok(h, o)]
+        used.update(g)
+        if len(g) > 1:
+            groups.append(tuple(g))
+    return groups
+
+
+def combine_runs(tables: dict[str, pd.DataFrame], hashes) -> dict[str, pd.DataFrame]:
+    """Restrict every table to the given config hashes. With several hashes, a setting
+    (instance, encoding, sampler, p, loss, alpha) present in more than one run is taken from the
+    first hash listed only, so shared settings (uniform, a repeated CVaR level) are not doubled.
+    The config_hash column keeps each row's own run."""
+    hashes = list(hashes)
+    out = {}
+    for t, df in tables.items():
+        parts, seen = [], None
+        for h in hashes:
+            d = df[df["config_hash"] == h]
+            if seen is not None and len(d):
+                d = d[~pd.MultiIndex.from_frame(d[KEYS]).isin(seen)]
+            parts.append(d)
+            keys = pd.MultiIndex.from_frame(d[KEYS].drop_duplicates())
+            seen = keys if seen is None else seen.append(keys)
+        out[t] = pd.concat(parts, ignore_index=True) if len(parts) > 1 else parts[0]
+    return out
+
+
 def instance_order(metrics: pd.DataFrame) -> list[str]:
     m = metrics.drop_duplicates("instance").sort_values(["graver_size", "n_vars", "instance"])
     return m["instance"].tolist()

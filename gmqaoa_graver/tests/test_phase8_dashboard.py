@@ -80,8 +80,54 @@ def test_explore_page_renders_every_tab_from_existing_results():
     at = AppTest.from_file(str(ROOT / "dashboard" / "views" / "explore.py"), default_timeout=300).run()
     assert not at.exception, at.exception
     assert len(at.tabs) == 9
-    assert len(at.expander) == 1 and "Instances" in at.expander[0].label
+    labels = [e.label for e in at.expander]
+    assert len(labels) == 2 and "Instances" in labels[0] and labels[1] == "Pipeline diagram"
     labels = [b.label for b in at.get("download_button")]
     assert len(labels) == 9 and all("CSV" in lab for lab in labels)     # one CSV export per view
     body = " ".join(m.value for m in at.markdown)
     assert "exact · simulator" in body and "sampled estimate" in body and "censored fraction" in body
+
+
+def test_combine_runs_dedups_shared_settings_and_groups_runs_by_fair_stream_seed():
+    import pandas as pd
+    from gmq import analysis as an
+    base = dict(encoding="binary", p=1, objective=0, k=1)
+
+    def rows(h, seed, settings):
+        return pd.DataFrame([dict(config_hash=h, instance="i1", replicate=r, rng_seed=seed + r, sampler=s, loss=l, alpha=a,
+                                  stream="fair" if s != "sa" else "sa", val=h, **base) for r in range(2) for s, l, a in settings])
+
+    a = rows("A", 10, [("uniform", "none", 0.0), ("gmqaoa", "cvar", 0.1), ("sa", "none", 0.0)])
+    b = rows("B", 10, [("uniform", "none", 0.0), ("gmqaoa", "cvar", 0.25), ("gmqaoa", "cvar", 0.1)])
+    c = rows("C", 99, [("uniform", "none", 0.0)])
+    res = pd.concat([a, b, c], ignore_index=True)
+    assert an.compatible_runs(res) == [("A", "B")]                 # C drew other seeds; A has more samplers
+    out = an.combine_runs({"results": res}, ("A", "B"))["results"]
+    assert not out.duplicated(an.KEYS + ["replicate"]).any()
+    assert set(out[out["alpha"] == 0.1]["val"]) == {"A"} and set(out[out["alpha"] == 0.25]["val"]) == {"B"}
+    assert set(out[out["sampler"] == "uniform"]["val"]) == {"A"}
+    assert an.combine_runs({"results": res}, ("C",))["results"]["val"].eq("C").all()
+
+
+def test_loss_sweep_page_renders():
+    if not (ROOT / "outputs" / "tab_loss_sweep.csv").exists() or not (ROOT / "results" / "metrics.parquet").exists():
+        pytest.skip("no loss sweep yet")
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(str(ROOT / "dashboard" / "views" / "loss_sweep.py"), default_timeout=300).run()
+    assert not at.exception, at.exception
+    assert "Simulated annealing still needs fewer samples" in at.caption[0].value
+    assert len(at.get("download_button")) == 2
+
+
+def test_pipeline_diagram_asset_exists_and_renders_collapsed():
+    import hashlib
+
+    from gmq import ui
+    f = ROOT / ui.PIPELINE_HTML
+    assert f.exists()
+    assert hashlib.sha256(f.read_bytes()).hexdigest() == "826174a38eaa354d7c7beaf63d2557286d82a6d90f54db4a834f885e1e479499"
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_string("from gmq import ui\nassert ui.pipeline_diagram()", default_timeout=60).run()
+    assert not at.exception, at.exception
+    assert len(at.expander) == 1 and at.expander[0].label == "Pipeline diagram"
+    assert not at.expander[0].proto.expanded

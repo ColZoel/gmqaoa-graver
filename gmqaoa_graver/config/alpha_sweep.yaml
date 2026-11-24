@@ -1,0 +1,11 @@
+# Loss sweep on all 12 instances: is the ~10-12% P0 an artifact of CVaR alpha=0.1?
+# The alpha=0.1 baseline, SA and uniform come from the default run (same rng_seed, so the same
+# problems, starts and fair zero-cost streams); here only the new losses are trained.
+primary: {encoding: binary, loss: cvar, alpha: 0.25}
+ablations:
+  n_smallest: 12          # every instance
+  encodings: []
+  losses: [expected]
+  alphas: [0.5]
+sa: {enabled: false}
+verify_streams: {enabled: false}

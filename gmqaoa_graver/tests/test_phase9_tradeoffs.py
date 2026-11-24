@@ -107,6 +107,7 @@ def test_all_five_presets_render_from_smoke(smoke, monkeypatch):
         assert not at.warning, name
         assert len(at.dataframe[1].value) > 0, name                       # the frontier table is not empty
     assert any("CSV" in b.label for b in at.get("download_button"))
-    assert len(at.expander) == 1 and "Instances" in at.expander[0].label
+    labels = [e.label for e in at.expander]
+    assert len(labels) == 2 and "Instances" in labels[0] and labels[1] == "Pipeline diagram"
     at.toggle(key="ttrain").set_value(True).run()
     assert not at.exception

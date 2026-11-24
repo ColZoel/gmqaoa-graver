@@ -18,10 +18,20 @@ def load(stamp):
     return an.load(RESULTS)
 
 
+@st.cache_data(show_spinner="Finding compatible runs…")
+def run_options(stamp):
+    return ui.run_options(load(stamp)["results"][["config_hash", "instance", "replicate", "rng_seed", "sampler", "stream"]])
+
+
+@st.cache_data(show_spinner="Combining runs…")
+def runs(stamp, hashes):
+    return an.combine_runs(load(stamp), hashes)
+
+
 @st.cache_data(show_spinner="Kaplan–Meier…")
-def km(stamp, chash, insts, enc, sampler, p, loss, alpha, unit):
-    r = load(stamp)["results"]
-    r = r[(r["config_hash"] == chash) & r["instance"].isin(insts) & (r["encoding"] == enc) & (r["sampler"] == sampler)
+def km(stamp, hashes, insts, enc, sampler, p, loss, alpha, unit):
+    r = runs(stamp, hashes)["results"]
+    r = r[r["instance"].isin(insts) & (r["encoding"] == enc) & (r["sampler"] == sampler)
           & (r["p"] == p) & (r["loss"] == loss) & (r["alpha"] == alpha)]
     return an.km_summary(r, ["instance", "k"], unit)
 
@@ -42,11 +52,9 @@ T = load(stamp)
 # ---------------------------------------------------------------- controls
 with st.sidebar:
     st.header("Controls")
-    hashes = T["results"].groupby("config_hash").size().sort_values(ascending=False)
-    chash = st.selectbox("Config hash (run)", hashes.index, format_func=lambda h: f"{h} · {hashes[h]:,} rows")
-    R = T["results"][T["results"]["config_hash"] == chash]
-    M = T["metrics"][T["metrics"]["config_hash"] == chash]
-    C = T["curves"][T["curves"]["config_hash"] == chash]
+    hashes = ui.run_selector(*run_options(stamp), key="explore_run")
+    U = runs(stamp, hashes)
+    R, M, C = U["results"], U["metrics"], U["curves"]
     order = an.instance_order(M)
     insts = st.multiselect("Instances", order, default=order)
     combos = M[["encoding", "sampler", "p", "loss", "alpha"]]
@@ -88,12 +96,14 @@ else:
 
 ui.instance_panel(ui.complexity_from_metrics(M), insts, key="explore")
 
+ui.pipeline_diagram()
+
 tabs = st.tabs(["S*(k)", "Total-shot conversion", "ρ vs qubits", "P0(p)", "Fairness φ", "Observed vs predicted",
                 "Recovery", "Sufficiency share", "Instances"])
 
 with tabs[0]:
     u = "zero" if unit.startswith("zero") else "total"
-    s = km(stamp, chash, tuple(insts), enc, sampler, p, loss, alpha, u)
+    s = km(stamp, hashes, tuple(insts), enc, sampler, p, loss, alpha, u)
     sel = Mi[(Mi["encoding"] == enc) & (Mi["sampler"] == sampler) & (Mi["p"] == p) & (Mi["loss"] == loss) & (Mi["alpha"] == alpha)]
     cc = sel.set_index("instance")["cc_reference"]
     if u == "total":

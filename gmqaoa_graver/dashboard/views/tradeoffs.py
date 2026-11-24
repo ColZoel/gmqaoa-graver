@@ -19,9 +19,9 @@ st.caption("Every point is derived from the results already on disk; nothing is 
 
 
 @st.cache_data(show_spinner="Building the settings table (Kaplan–Meier per instance and k)…")
-def settings(stamp, chash):
-    T = an.load(RESULTS)
-    R, M = (T[t][T[t]["config_hash"] == chash] for t in ("results", "metrics"))
+def settings(stamp, hashes):
+    T = an.combine_runs(an.load(RESULTS), hashes)
+    R, M = T["results"], T["metrics"]
     return tr.settings(R, M), an.instance_order(M), ui.complexity_from_metrics(M)
 
 
@@ -30,7 +30,14 @@ if not all(f.exists() for f in files):
     st.info("No results yet. Run the smoke test or the full experiment first.")
     st.stop()
 stamp = tuple(f.stat().st_mtime_ns for f in files)
-hashes = pd.read_parquet(files[0], columns=["config_hash"])["config_hash"].value_counts()
+
+
+@st.cache_data(show_spinner="Finding compatible runs…")
+def run_options(stamp):
+    cols = ["config_hash", "instance", "replicate", "rng_seed", "sampler", "stream"]
+    return ui.run_options(pd.read_parquet(RESULTS / "results.parquet", columns=cols))
+
+
 
 axis = list(tr.METRICS)
 ss = st.session_state
@@ -55,8 +62,8 @@ for c, name in zip(st.columns(len(tr.PRESETS)), tr.PRESETS):
 
 with st.sidebar:
     st.header("Tradeoff controls")
-    chash = st.selectbox("Config hash (run)", hashes.index, format_func=lambda h: f"{h} · {hashes[h]:,} rows")
-    S, order, complexity = settings(stamp, chash)
+    hashes = ui.run_selector(*run_options(stamp), key="tradeoffs_run")
+    S, order, complexity = settings(stamp, hashes)
     insts = st.multiselect("Instances", order, default=order)
     st.selectbox("x-axis", axis, format_func=tr.METRICS.get, key="tx")
     st.selectbox("y-axis", axis, format_func=tr.METRICS.get, key="ty")
@@ -91,6 +98,7 @@ if not insts:
     st.stop()
 
 ui.instance_panel(complexity, insts, key="tradeoffs")
+ui.pipeline_diagram()
 
 x, y, with_training = ss["tx"], ss["ty"], ss["ttrain"]
 d = tr.select_points(S, insts, x, y, trace, {"encoding": f_enc, "loss_label": f_loss, "p": f_p, "k": f_k},
